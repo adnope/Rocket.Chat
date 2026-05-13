@@ -1,0 +1,168 @@
+services:
+  rocketchat:
+    image: ${IMAGE:-adnope/rocketchat:8.0.1}
+    restart: always
+    environment:
+      ROOT_URL: ${ROOT_URL:-http://localhost}
+      APP_DOMAIN: ${APP_DOMAIN:-localhost}
+      PORT: ${PORT:-3000}
+      DEPLOY_METHOD: docker
+      DEPLOY_PLATFORM: compose
+      REG_TOKEN: ${REG_TOKEN:-}
+      LICENSE_DEBUG: ${LICENSE_DEBUG:-true}
+      MOCK_CLOUD: ${MOCK_CLOUD:-true}
+      MOCK_CLOUD_LICENSE_URL: ${MOCK_CLOUD_LICENSE_URL:-http://localhost}
+      OVERWRITE_SETTING_Prometheus_Enabled: "false"
+      MAIL_URL: ${MAIL_URL:-smtp://localhost:25}
+      OVERWRITE_SETTING_Prometheus_Port: "9458"
+      OVERWRITE_SETTING_Site_Url: ${ROOT_URL}
+      MONGO_URL: ${MONGO_URL:-mongodb://mongodb:${MONGODB_PORT:-27017}/rocketchat?replicaSet=rs0}
+      TRANSPORTER: "monolith+nats://nats:${NATS_PORT:-4222}"
+    entrypoint: sh
+    command:
+      - -c
+      - |
+        sed -i 's/max: -1/max: 999999/g' /app/bundle/programs/server/app/app.js || true
+        echo "=====> Waiting for MongoDB (mongodb:${MONGODB_PORT:-27017}) before starting Rocket.Chat...";
+        for i in $$(seq 1 60); do
+          if node -e 'const net = require("net"); const socket = net.createConnection({ host: "mongodb", port: Number("${MONGODB_PORT:-27017}") }, () => { socket.end(); process.exit(0); }); socket.on("error", () => process.exit(1)); socket.setTimeout(2000, () => { socket.destroy(); process.exit(1); });' >/dev/null 2>&1; then
+            echo "=====> MongoDB is up - starting Rocket.Chat";
+            exec node main.js;
+          fi;
+          echo "=====> MongoDB not ready yet, retrying in 5 seconds...";
+          sleep 5;
+        done;
+        echo "=====> Giving up waiting for MongoDB";
+        exit 1
+    expose:
+      - ${PORT:-3000}
+      - 9458
+    ports:
+      - "${BIND_IP:-0.0.0.0}:${HOST_PORT:-3000}:${PORT:-3000}"
+      - "${BIND_IP:-0.0.0.0}:9458:9458"
+    logging:
+      driver: json-file
+    labels:
+      prometheus.io/scrape: "false"
+      prometheus.io/port: "9458"
+      container_tag: "${COMPOSE_PROJECT_NAME:-rocketchat-dev}#rocketchat"
+
+  mongodb:
+    image: docker.io/library/mongo:8.2
+    restart: always
+    volumes:
+      - mongodb_data:/data/db:rw
+    user: "1001"
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        echo "=====> Waiting for /data/db to be owned by uid=$$MONGODB_USER_ID (mongodb user) ...";
+        for i in $$(seq 1 60); do
+          owner="$$(stat -c %u /data/db 2>/dev/null || true)";
+          if [ "$$owner" = "$$MONGODB_USER_ID" ]; then
+            echo "=====> /data/db ownership OK ($$owner) - starting MongoDB";
+            exec mongod --replSet "$$MONGODB_REPLICA_SET_NAME" --port "$$MONGODB_PORT" --bind_ip_all;
+          fi;
+          echo "=====> /data/db owner is '$$owner' (expected $$MONGODB_USER_ID), retrying in 5 seconds...";
+          sleep 5;
+        done;
+        echo "=====> Giving up waiting for /data/db ownership";
+        exit 1
+    environment:
+      MONGODB_USER_ID: 1001
+      MONGODB_REPLICA_SET_NAME: rs0
+      MONGODB_PORT: ${MONGODB_PORT:-27017}
+      MONGODB_ADVERTISED_HOSTNAME: mongodb
+      ALLOW_EMPTY_PASSWORD: yes
+      GLIBC_TUNABLES: glibc.pthread.rseq=1:glibc.cpu.hwcaps=-SHSTK
+      HOME: /tmp
+    logging:
+      driver: json-file
+    labels:
+      container_tag: "${COMPOSE_PROJECT_NAME:-rocketchat-dev}#mongodb"
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - "mongodb://mongodb:${MONGODB_PORT:-27017}/?directConnection=true"
+        - --eval
+        - '"db.adminCommand(''ping'')"'
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    ports:
+      - "${MONGODB_BIND_IP:-127.0.0.1}:${MONGODB_PORT:-27017}:${MONGODB_PORT:-27017}"
+
+  mongodb-fix-permission:
+    image: docker.io/library/mongo:8.2
+    restart: on-failure
+    user: "0"
+    volumes:
+      - mongodb_data:/data/db:rw
+    environment:
+      MONGODB_USER_ID: 1001
+    entrypoint: |
+      sh -xc '
+        owner="$(stat -c %u /data/db)";
+        if [ "$$owner" != "$$MONGODB_USER_ID" ]; then
+          echo "=====> Fixing directory ownership to uid $$MONGODB_USER_ID"
+          chown -R "$$MONGODB_USER_ID" /data/db;
+        else echo "=====> Nothing to do"; fi;
+      '
+
+  mongodb-init:
+    image: docker.io/library/mongo:8.2
+    restart: on-failure
+    user: "0"
+    environment:
+      MONGODB_REPLICA_SET_NAME: rs0
+      MONGODB_PORT: ${MONGODB_PORT:-27017}
+      MONGODB_URI: mongodb://mongodb:${MONGODB_PORT:-27017}/?directConnection=true
+      MONGODB_ADVERTISED_HOSTNAME: mongodb
+    volumes:
+      - mongodb_data:/data/db:rw
+    logging:
+      driver: json-file
+    labels:
+      container_tag: "${COMPOSE_PROJECT_NAME:-rocketchat-dev}#mongodb-init"
+    entrypoint: |
+      sh -xc '
+        echo "=====> Waiting for MongoDB to be healthy before initiating replica set...";
+        until mongosh "$$MONGODB_URI" --eval "db.adminCommand(\"ping\")" >/dev/null 2>&1; do
+          echo "=====> MongoDB not ready yet, retrying in 5 seconds...";
+          sleep 5;
+        done;
+        echo "=====> Initiating ReplSet $$MONGODB_REPLICA_SET_NAME at $$MONGODB_ADVERTISED_HOSTNAME:$$MONGODB_PORT...";
+        mongosh "$$MONGODB_URI" --eval "rs.initiate({_id: \"$$MONGODB_REPLICA_SET_NAME\", members: [{ _id: 0, host: \"$$MONGODB_ADVERTISED_HOSTNAME:$$MONGODB_PORT\" }]})";
+        echo "=====> Initiating ReplSet done...";
+      '
+
+  nats:
+    image: docker.io/nats:2.11-alpine
+    restart: always
+    expose:
+      - ${NATS_PORT:-4222}
+      - 8222
+      - 6222
+    command: --port ${NATS_PORT:-4222} --http_port 8222
+    ports:
+      - "${NATS_BIND_IP:-127.0.0.1}:${NATS_PORT:-4222}:${NATS_PORT:-4222}"
+    logging:
+      driver: json-file
+    labels:
+      container_tag: "${COMPOSE_PROJECT_NAME:-rocketchat-dev}#nats"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    command: caddy reverse-proxy --from :80 --to http://rocketchat:${PORT:-3000}
+    ports:
+      - "${CADDY_BIND_IP:-0.0.0.0}:80:80"
+    depends_on:
+      - rocketchat
+
+volumes:
+  mongodb_data:
+    driver: local

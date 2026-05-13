@@ -8,6 +8,7 @@ import { SystemLogger } from '../../../../../server/lib/logger/system';
 import { settings } from '../../../../settings/server';
 import { buildWorkspaceRegistrationData } from '../buildRegistrationData';
 import { CloudWorkspaceAccessTokenEmptyError, getWorkspaceAccessToken } from '../getWorkspaceAccessToken';
+import { isMockCloudEnabled } from '../mockCloud';
 import { retrieveRegistrationStatus } from '../retrieveRegistrationStatus';
 import { handleAnnouncementsOnWorkspaceSync, handleNpsOnWorkspaceSync } from './handleCommsSync';
 
@@ -81,6 +82,10 @@ const fetchCloudAnnouncementsSync = async ({
 
 export async function announcementSync() {
 	try {
+		if (isMockCloudEnabled()) {
+			return true;
+		}
+
 		const { workspaceRegistered } = await retrieveRegistrationStatus();
 		if (!workspaceRegistered) {
 			throw new CloudWorkspaceRegistrationError('Workspace is not registered');

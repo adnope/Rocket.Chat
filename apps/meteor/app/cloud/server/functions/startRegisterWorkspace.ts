@@ -2,7 +2,9 @@ import { Settings } from '@rocket.chat/models';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
 import { buildWorkspaceRegistrationData } from './buildRegistrationData';
+import { getMockCloudConfirmationPollData, isMockCloudEnabled } from './mockCloud';
 import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
+import { saveRegistrationData } from './saveRegistrationData';
 import { syncWorkspace } from './syncWorkspace';
 import { SystemLogger } from '../../../../server/lib/logger/system';
 import { updateAuditedBySystem } from '../../../../server/settings/lib/auditedSettingUpdates';
@@ -17,6 +19,14 @@ export async function startRegisterWorkspace(resend = false) {
 		return true;
 	}
 	(await Settings.updateValueById('Register_Server', true)).modifiedCount && void notifyOnSettingChangedById('Register_Server');
+
+	if (isMockCloudEnabled()) {
+		const pollData = await getMockCloudConfirmationPollData();
+		const { licenseData: _licenseData, redirect_uris: _redirectUris, ...registration } = pollData.payload;
+		await saveRegistrationData(registration);
+
+		return true;
+	}
 
 	const regInfo = await buildWorkspaceRegistrationData(undefined);
 

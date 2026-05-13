@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { CloudWorkspaceConnectionError } from '../../../../../lib/errors/CloudWorkspaceConnectionError';
 import { SystemLogger } from '../../../../../server/lib/logger/system';
 import { settings } from '../../../../settings/server';
+import { getMockWorkspaceSyncResponse, isMockCloudEnabled } from '../mockCloud';
 
 const workspaceSyncPayloadSchema = z.object({
 	workspaceId: z.string(),
@@ -19,6 +20,10 @@ export async function fetchWorkspaceSyncPayload({
 	token: string;
 	data: Cloud.WorkspaceSyncRequestPayload;
 }): Promise<Serialized<Cloud.WorkspaceSyncResponse>> {
+	if (isMockCloudEnabled()) {
+		return getMockWorkspaceSyncResponse();
+	}
+
 	const workspaceRegistrationClientUri = settings.get<string>('Cloud_Workspace_Registration_Client_Uri');
 	const response = await fetch(`${workspaceRegistrationClientUri}/sync`, {
 		method: 'POST',

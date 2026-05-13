@@ -4,7 +4,9 @@ import { Meteor } from 'meteor/meteor';
 import { connectWorkspace } from './functions/connectWorkspace';
 import { CloudWorkspaceAccessTokenEmptyError, getWorkspaceAccessToken } from './functions/getWorkspaceAccessToken';
 import { getWorkspaceAccessTokenWithScope } from './functions/getWorkspaceAccessTokenWithScope';
+import { getMockCloudConfirmationPollData, isMockCloudEnabled } from './functions/mockCloud';
 import { retrieveRegistrationStatus } from './functions/retrieveRegistrationStatus';
+import { saveRegistrationDataManual } from './functions/saveRegistrationData';
 import { syncWorkspace } from './functions/syncWorkspace';
 import { SystemLogger } from '../../../server/lib/logger/system';
 import './methods';
@@ -12,7 +14,18 @@ import './methods';
 const licenseCronName = 'Cloud Workspace Sync';
 
 Meteor.startup(async () => {
-	const { workspaceRegistered } = await retrieveRegistrationStatus();
+	let { workspaceRegistered } = await retrieveRegistrationStatus();
+
+	if (isMockCloudEnabled()) {
+		try {
+			SystemLogger.info('MOCK_CLOUD enabled. Ensuring mock workspace registration');
+			const { payload } = await getMockCloudConfirmationPollData();
+			await saveRegistrationDataManual(payload);
+			workspaceRegistered = true;
+		} catch (err: unknown) {
+			SystemLogger.error({ msg: 'An error occurred registering mock workspace.', err });
+		}
+	}
 
 	if (process.env.REG_TOKEN && process.env.REG_TOKEN !== '' && !workspaceRegistered) {
 		try {

@@ -2,10 +2,18 @@ import type { CloudRegistrationIntentData } from '@rocket.chat/core-typings';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
 import { buildWorkspaceRegistrationData } from './buildRegistrationData';
+import { getMockCloudRegistrationIntentData, isMockCloudEnabled } from './mockCloud';
 import { SystemLogger } from '../../../../server/lib/logger/system';
 import { settings } from '../../../settings/server';
 
 export async function startRegisterWorkspaceSetupWizard(resend = false, email: string): Promise<CloudRegistrationIntentData> {
+	if (isMockCloudEnabled()) {
+		void resend;
+		void email;
+
+		return getMockCloudRegistrationIntentData();
+	}
+
 	const regInfo = await buildWorkspaceRegistrationData(email);
 
 	let payload;

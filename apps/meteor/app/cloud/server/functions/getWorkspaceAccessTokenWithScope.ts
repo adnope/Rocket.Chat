@@ -5,6 +5,7 @@ import { settings } from '../../../settings/server';
 import { workspaceScopes } from '../oauthScopes';
 import { getRedirectUri } from './getRedirectUri';
 import { CloudWorkspaceAccessTokenError } from './getWorkspaceAccessToken';
+import { isMockCloudEnabled, MOCK_ACCESS_TOKEN } from './mockCloud';
 import { removeWorkspaceRegistrationInfo } from './removeWorkspaceRegistrationInfo';
 import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
 
@@ -39,6 +40,17 @@ export async function getWorkspaceAccessTokenWithScope({
 
 	if (scope === '') {
 		scope = workspaceScopes.join(' ');
+	}
+
+	if (isMockCloudEnabled()) {
+		const expiresAt = new Date();
+		expiresAt.setSeconds(expiresAt.getSeconds() + 3600);
+
+		return {
+			token: MOCK_ACCESS_TOKEN,
+			expiresAt,
+			scope,
+		};
 	}
 
 	// eslint-disable-next-line @typescript-eslint/naming-convention

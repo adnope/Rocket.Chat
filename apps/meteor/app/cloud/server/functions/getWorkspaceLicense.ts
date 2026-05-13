@@ -4,6 +4,7 @@ import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import { z } from 'zod';
 
 import { getWorkspaceAccessToken } from './getWorkspaceAccessToken';
+import { getMockWorkspaceLicensePayload, isMockCloudEnabled } from './mockCloud';
 import { CloudWorkspaceConnectionError } from '../../../../lib/errors/CloudWorkspaceConnectionError';
 import { CloudWorkspaceLicenseError } from '../../../../lib/errors/CloudWorkspaceLicenseError';
 import { callbacks } from '../../../../server/lib/callbacks';
@@ -56,6 +57,17 @@ export async function getWorkspaceLicense() {
 
 	if (!currentLicense?._updatedAt) {
 		throw new CloudWorkspaceLicenseError('Failed to retrieve current license');
+	}
+
+	if (isMockCloudEnabled()) {
+		const payload = await getMockWorkspaceLicensePayload();
+		if (currentLicense.value && payload.updatedAt.getTime() <= currentLicense._updatedAt.getTime()) {
+			return;
+		}
+
+		await callbacks.run('workspaceLicenseChanged', payload.license);
+
+		return { updated: true, license: payload.license };
 	}
 
 	try {
