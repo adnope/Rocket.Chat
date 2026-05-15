@@ -12,6 +12,7 @@ import { USE_SIDEBAR_RAIL } from './sidebarRailFlag';
 import NavBar from '../../../navbar';
 import Sidebar from '../../../sidebar';
 import SidebarRail from '../../../sidebar/SidebarRail';
+import SidebarRailHeader from '../../../sidebar/SidebarRail/SidebarRailHeader';
 import NavigationRegion from '../../navigation';
 import RoomsNavigationProvider from '../../navigation/providers/RoomsNavigationProvider';
 
@@ -57,7 +58,7 @@ const LayoutWithSidebar = ({ children }: { children: ReactNode }): ReactElement 
 	return (
 		<>
 			<AccessibilityShortcut />
-			{!embeddedLayout && !showSidebarRail && <NavBar />}
+			{!embeddedLayout && (showSidebarRail ? <SidebarRailHeader /> : <NavBar />)}
 			<Box
 				bg='surface-light'
 				id='rocket-chat'
