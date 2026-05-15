@@ -21,6 +21,7 @@ const SidebarRail = () => {
 		<Box
 			is='nav'
 			aria-label={t('Sidebar')}
+			className='rcx-sidebar-rail'
 			bg='surface-sidebar'
 			borderInlineEndWidth='default'
 			borderInlineEndStyle='solid'

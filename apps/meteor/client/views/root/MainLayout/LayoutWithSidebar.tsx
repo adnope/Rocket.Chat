@@ -8,15 +8,18 @@ import { useEffect, useRef } from 'react';
 import AccessibilityShortcut from './AccessibilityShortcut';
 import MainContent from './MainContent';
 import { MainLayoutStyleTags } from './MainLayoutStyleTags';
+import { USE_SIDEBAR_RAIL } from './sidebarRailFlag';
 import NavBar from '../../../navbar';
 import Sidebar from '../../../sidebar';
+import SidebarRail from '../../../sidebar/SidebarRail';
 import NavigationRegion from '../../navigation';
 import RoomsNavigationProvider from '../../navigation/providers/RoomsNavigationProvider';
 
 const INVALID_ROOM_NAME_PREFIXES = ['#', '?'] as const;
 
 const LayoutWithSidebar = ({ children }: { children: ReactNode }): ReactElement => {
-	const { isEmbedded: embeddedLayout } = useLayout();
+	const { isEmbedded: embeddedLayout, isMobile } = useLayout();
+	const showSidebarRail = USE_SIDEBAR_RAIL && !embeddedLayout && !isMobile;
 
 	const currentRoutePath = useCurrentRoutePath();
 	const router = useRouter();
@@ -54,13 +57,14 @@ const LayoutWithSidebar = ({ children }: { children: ReactNode }): ReactElement 
 	return (
 		<>
 			<AccessibilityShortcut />
-			{!embeddedLayout && <NavBar />}
+			{!embeddedLayout && !showSidebarRail && <NavBar />}
 			<Box
 				bg='surface-light'
 				id='rocket-chat'
 				className={[embeddedLayout ? 'embedded-view' : undefined, 'menu-nav'].filter(Boolean).join(' ')}
 			>
 				<MainLayoutStyleTags />
+				{showSidebarRail && <SidebarRail />}
 				{!removeSidenav && (
 					<FeaturePreview feature='secondarySidebar'>
 						<FeaturePreviewOn>
