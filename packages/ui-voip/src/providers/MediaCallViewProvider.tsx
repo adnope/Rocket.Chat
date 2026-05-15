@@ -8,7 +8,8 @@ import {
 	useToastMessageDispatch,
 } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { useCallSounds } from './useCallSounds';
@@ -20,6 +21,7 @@ import { useWidgetExternalControlSignalListener } from './useWidgetExternalContr
 import useWidgetPositionTracker from './useWidgetPositionTracker';
 import { useMediaCallInstance } from '../context/MediaCallInstanceContext';
 import MediaCallViewContext from '../context/MediaCallViewContext';
+import MediaCallWidgetSlotContext from '../context/MediaCallWidgetSlotContext';
 import type { PeerInfo } from '../context/definitions';
 import { stopTracks, useDevicePermissionPrompt2, PermissionRequestCancelledCallRejectedError } from '../hooks/useDevicePermissionPrompt';
 import { isValidTone, useTonePlayer } from '../hooks/useTonePlayer';
@@ -249,13 +251,22 @@ const MediaCallViewProvider = ({ children }: MediaCallViewProviderProps) => {
 		},
 	};
 
+	const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
+	const slotContextValue = useMemo(() => ({ inline: slotEl !== null, setSlot: setSlotEl }), [slotEl]);
+
 	return (
-		<MediaCallViewContext.Provider value={contextValue}>
-			<AnchorPortal id='rcx-media-call-widget-portal'>
-				<MediaCallWidget />
-			</AnchorPortal>
-			{children}
-		</MediaCallViewContext.Provider>
+		<MediaCallWidgetSlotContext.Provider value={slotContextValue}>
+			<MediaCallViewContext.Provider value={contextValue}>
+				{slotEl ? (
+					createPortal(<MediaCallWidget />, slotEl)
+				) : (
+					<AnchorPortal id='rcx-media-call-widget-portal'>
+						<MediaCallWidget />
+					</AnchorPortal>
+				)}
+				{children}
+			</MediaCallViewContext.Provider>
+		</MediaCallWidgetSlotContext.Provider>
 	);
 };
 
