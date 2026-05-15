@@ -50,6 +50,7 @@ export default {
 		config.plugins?.push(
 			new webpack.NormalModuleReplacementPlugin(/^meteor/, require.resolve('./mocks/meteor.js')),
 			new webpack.NormalModuleReplacementPlugin(/(app)\/*.*\/(server)\/*/, require.resolve('./mocks/empty.ts')),
+			new webpack.NormalModuleReplacementPlugin(/app\/utils\/client\/lib\/SDKClient(\.ts)?$/, resolve(__dirname, 'mocks/sdk.ts')),
 		);
 
 		return config;
