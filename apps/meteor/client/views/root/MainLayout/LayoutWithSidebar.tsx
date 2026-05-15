@@ -13,6 +13,7 @@ import NavBar from '../../../navbar';
 import Sidebar from '../../../sidebar';
 import SidebarRail from '../../../sidebar/SidebarRail';
 import SidebarRailCallPanel from '../../../sidebar/SidebarRail/SidebarRailCallPanel';
+import SidebarRailCallRouteSync from '../../../sidebar/SidebarRail/SidebarRailCallRouteSync';
 import SidebarRailHeader from '../../../sidebar/SidebarRail/SidebarRailHeader';
 import NavigationRegion from '../../navigation';
 import RoomsNavigationProvider from '../../navigation/providers/RoomsNavigationProvider';
@@ -86,6 +87,7 @@ const LayoutWithSidebar = ({ children }: { children: ReactNode }): ReactElement 
 			>
 				<MainLayoutStyleTags />
 				{showSidebarRail && <SidebarRail />}
+				{showSidebarRail && <SidebarRailCallRouteSync currentRoutePath={currentRoutePath} />}
 				{!removeSidenav && <SecondaryPanel showSidebarRail={showSidebarRail} currentRoutePath={currentRoutePath} />}
 				<MainContent>{children}</MainContent>
 			</Box>

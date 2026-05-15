@@ -1,6 +1,7 @@
 import { Box, IconButton, Sidepanel, SidepanelHeader, SidepanelHeaderTitle } from '@rocket.chat/fuselage';
 import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
 import { useRouter } from '@rocket.chat/ui-contexts';
+import { MediaCallWidgetSlot } from '@rocket.chat/ui-voip';
 import { useTranslation } from 'react-i18next';
 
 const SidebarRailCallPanel = () => {
@@ -18,9 +19,7 @@ const SidebarRailCallPanel = () => {
 					<SidepanelHeaderTitle>{t('New_call')}</SidepanelHeaderTitle>
 					<IconButton small title={t('Close')} icon='cross' onClick={handleClose} />
 				</SidepanelHeader>
-				<Box flexGrow={1} display='flex' alignItems='center' justifyContent='center' p={16} color='hint'>
-					Dialer placeholder
-				</Box>
+				<MediaCallWidgetSlot />
 			</Sidepanel>
 		</Box>
 	);
