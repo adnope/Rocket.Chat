@@ -253,11 +253,12 @@ const MediaCallViewProvider = ({ children }: MediaCallViewProviderProps) => {
 
 	const { slot } = useMediaCallWidgetSlot();
 
+	const hasActiveCall = sessionState.state === 'ongoing' || sessionState.state === 'calling' || sessionState.state === 'ringing';
+
 	return (
 		<MediaCallViewContext.Provider value={contextValue}>
-			{slot ? (
-				createPortal(<MediaCallWidget />, slot)
-			) : (
+			{slot && createPortal(<MediaCallWidget />, slot)}
+			{!slot && hasActiveCall && (
 				<AnchorPortal id='rcx-media-call-widget-portal'>
 					<MediaCallWidget />
 				</AnchorPortal>
