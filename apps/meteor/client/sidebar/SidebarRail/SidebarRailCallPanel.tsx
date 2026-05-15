@@ -1,4 +1,4 @@
-import { Box, IconButton } from '@rocket.chat/fuselage';
+import { Box, IconButton, Sidepanel, SidepanelHeader, SidepanelHeaderTitle } from '@rocket.chat/fuselage';
 import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
 import { useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
@@ -12,36 +12,16 @@ const SidebarRailCallPanel = () => {
 	});
 
 	return (
-		<Box
-			is='aside'
-			aria-label={t('New_call')}
-			bg='surface-tint'
-			borderInlineEndWidth='default'
-			borderInlineEndStyle='solid'
-			borderInlineEndColor='stroke-light'
-			display='flex'
-			flexDirection='column'
-			width='x280'
-			height='full'
-			color='default'
-		>
-			<Box
-				display='flex'
-				alignItems='center'
-				justifyContent='space-between'
-				p={16}
-				borderBlockEndWidth='default'
-				borderBlockEndStyle='solid'
-				borderBlockEndColor='stroke-light'
-			>
-				<Box is='h2' fontScale='h4' color='default'>
-					{t('New_call')}
+		<Box width='x280' minWidth='x280'>
+			<Sidepanel role='complementary' aria-label={t('New_call')}>
+				<SidepanelHeader>
+					<SidepanelHeaderTitle>{t('New_call')}</SidepanelHeaderTitle>
+					<IconButton small title={t('Close')} icon='cross' onClick={handleClose} />
+				</SidepanelHeader>
+				<Box flexGrow={1} display='flex' alignItems='center' justifyContent='center' p={16} color='hint'>
+					Dialer placeholder
 				</Box>
-				<IconButton small title={t('Close')} icon='cross' onClick={handleClose} />
-			</Box>
-			<Box flexGrow={1} display='flex' alignItems='center' justifyContent='center' p={16} color='hint'>
-				Dialer placeholder
-			</Box>
+			</Sidepanel>
 		</Box>
 	);
 };
