@@ -20,30 +20,12 @@ export const Meteor = {
 	startup: () => {},
 	methods: () => {},
 	call: () => {},
-	callAsync: () => Promise.resolve(),
-	apply: () => {},
-	applyAsync: () => Promise.resolve(),
-	subscribe: () => ({ stop: () => {}, ready: () => true }),
-	user: () => null,
-	loggingIn: () => false,
 	connection: {
 		_stream: {
 			on: () => {},
-			off: () => {},
 		},
-		subscribe: () => ({ stop: () => {}, ready: () => true }),
-		call: () => {},
-		callAsync: () => Promise.resolve(),
-		apply: () => {},
-		applyAsync: () => Promise.resolve(),
 	},
-	status: () => ({ connected: false, status: 'offline', retryCount: 0, retryTime: undefined, reason: undefined }),
 	users: {},
-};
-
-export const DDPCommon = {
-	parseDDP: () => undefined,
-	stringifyDDP: () => '',
 };
 
 export const Tracker = {
