@@ -5,12 +5,12 @@ import { Box, ButtonGroup, IconButton, Palette, PaletteStyleTag, Throbber, spaci
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Navigation, Zoom, Keyboard, A11y } from 'swiper/modules/index.mjs';
-import type { SwiperClass, SwiperRef } from 'swiper/swiper-react';
-import { Swiper, SwiperSlide } from 'swiper/swiper-react.mjs';
+import { Navigation, Zoom, Keyboard, A11y } from 'swiper/modules';
+import type { SwiperClass, SwiperRef } from 'swiper/react';
+import { Swiper, SwiperSlide } from 'swiper/react';
 
-import 'swiper/swiper.css';
-import 'swiper/modules/zoom.css';
+import 'swiper/css';
+import 'swiper/css/zoom';
 
 import { usePreventPropagation } from '../../hooks/usePreventPropagation';
 
