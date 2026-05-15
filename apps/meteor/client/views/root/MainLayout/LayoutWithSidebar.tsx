@@ -14,16 +14,13 @@ import Sidebar from '../../../sidebar';
 import SidebarRail from '../../../sidebar/SidebarRail';
 import SidebarRailCallPanel from '../../../sidebar/SidebarRail/SidebarRailCallPanel';
 import SidebarRailHeader from '../../../sidebar/SidebarRail/SidebarRailHeader';
-import { SidebarRailViewProvider, useSidebarRailView } from '../../../sidebar/SidebarRail/SidebarRailViewContext';
 import NavigationRegion from '../../navigation';
 import RoomsNavigationProvider from '../../navigation/providers/RoomsNavigationProvider';
 
 const INVALID_ROOM_NAME_PREFIXES = ['#', '?'] as const;
 
-const SecondaryPanel = ({ showSidebarRail }: { showSidebarRail: boolean }) => {
-	const { view } = useSidebarRailView();
-
-	if (showSidebarRail && view === 'call') {
+const SecondaryPanel = ({ showSidebarRail, currentRoutePath }: { showSidebarRail: boolean; currentRoutePath?: string }) => {
+	if (showSidebarRail && currentRoutePath?.includes('/call-history')) {
 		return <SidebarRailCallPanel />;
 	}
 
@@ -79,7 +76,7 @@ const LayoutWithSidebar = ({ children }: { children: ReactNode }): ReactElement 
 	}, [router, currentRoutePath, roomName]);
 
 	return (
-		<SidebarRailViewProvider>
+		<>
 			<AccessibilityShortcut />
 			{!embeddedLayout && (showSidebarRail ? <SidebarRailHeader /> : <NavBar />)}
 			<Box
@@ -89,10 +86,10 @@ const LayoutWithSidebar = ({ children }: { children: ReactNode }): ReactElement 
 			>
 				<MainLayoutStyleTags />
 				{showSidebarRail && <SidebarRail />}
-				{!removeSidenav && <SecondaryPanel showSidebarRail={showSidebarRail} />}
+				{!removeSidenav && <SecondaryPanel showSidebarRail={showSidebarRail} currentRoutePath={currentRoutePath} />}
 				<MainContent>{children}</MainContent>
 			</Box>
-		</SidebarRailViewProvider>
+		</>
 	);
 };
 

@@ -1,11 +1,15 @@
 import { Box, IconButton } from '@rocket.chat/fuselage';
+import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
-
-import { useSidebarRailView } from './SidebarRailViewContext';
 
 const SidebarRailCallPanel = () => {
 	const { t } = useTranslation();
-	const { setView } = useSidebarRailView();
+	const router = useRouter();
+
+	const handleClose = useEffectEvent(() => {
+		router.navigate('/home');
+	});
 
 	return (
 		<Box
@@ -33,7 +37,7 @@ const SidebarRailCallPanel = () => {
 				<Box is='h2' fontScale='h4' color='default'>
 					{t('New_call')}
 				</Box>
-				<IconButton small title={t('Close')} icon='cross' onClick={() => setView('rooms')} />
+				<IconButton small title={t('Close')} icon='cross' onClick={handleClose} />
 			</Box>
 			<Box flexGrow={1} display='flex' alignItems='center' justifyContent='center' p={16} color='hint'>
 				Dialer placeholder
