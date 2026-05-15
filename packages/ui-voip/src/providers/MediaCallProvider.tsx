@@ -16,8 +16,7 @@ const MediaCallProvider = ({ children }: MediaCallProviderProps) => {
 	return (
 		<MediaCallInstanceProvider>
 			<MediaCallWidgetSlotContext.Provider value={slotValue}>
-				<MediaCallViewProvider />
-				{children}
+				<MediaCallViewProvider>{children}</MediaCallViewProvider>
 			</MediaCallWidgetSlotContext.Provider>
 		</MediaCallInstanceProvider>
 	);
