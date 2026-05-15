@@ -12,11 +12,34 @@ import { USE_SIDEBAR_RAIL } from './sidebarRailFlag';
 import NavBar from '../../../navbar';
 import Sidebar from '../../../sidebar';
 import SidebarRail from '../../../sidebar/SidebarRail';
+import SidebarRailCallPanel from '../../../sidebar/SidebarRail/SidebarRailCallPanel';
 import SidebarRailHeader from '../../../sidebar/SidebarRail/SidebarRailHeader';
+import { SidebarRailViewProvider, useSidebarRailView } from '../../../sidebar/SidebarRail/SidebarRailViewContext';
 import NavigationRegion from '../../navigation';
 import RoomsNavigationProvider from '../../navigation/providers/RoomsNavigationProvider';
 
 const INVALID_ROOM_NAME_PREFIXES = ['#', '?'] as const;
+
+const SecondaryPanel = ({ showSidebarRail }: { showSidebarRail: boolean }) => {
+	const { view } = useSidebarRailView();
+
+	if (showSidebarRail && view === 'call') {
+		return <SidebarRailCallPanel />;
+	}
+
+	return (
+		<FeaturePreview feature='secondarySidebar'>
+			<FeaturePreviewOn>
+				<RoomsNavigationProvider>
+					<NavigationRegion />
+				</RoomsNavigationProvider>
+			</FeaturePreviewOn>
+			<FeaturePreviewOff>
+				<Sidebar />
+			</FeaturePreviewOff>
+		</FeaturePreview>
+	);
+};
 
 const LayoutWithSidebar = ({ children }: { children: ReactNode }): ReactElement => {
 	const { isEmbedded: embeddedLayout, isMobile } = useLayout();
@@ -56,7 +79,7 @@ const LayoutWithSidebar = ({ children }: { children: ReactNode }): ReactElement 
 	}, [router, currentRoutePath, roomName]);
 
 	return (
-		<>
+		<SidebarRailViewProvider>
 			<AccessibilityShortcut />
 			{!embeddedLayout && (showSidebarRail ? <SidebarRailHeader /> : <NavBar />)}
 			<Box
@@ -66,21 +89,10 @@ const LayoutWithSidebar = ({ children }: { children: ReactNode }): ReactElement 
 			>
 				<MainLayoutStyleTags />
 				{showSidebarRail && <SidebarRail />}
-				{!removeSidenav && (
-					<FeaturePreview feature='secondarySidebar'>
-						<FeaturePreviewOn>
-							<RoomsNavigationProvider>
-								<NavigationRegion />
-							</RoomsNavigationProvider>
-						</FeaturePreviewOn>
-						<FeaturePreviewOff>
-							<Sidebar />
-						</FeaturePreviewOff>
-					</FeaturePreview>
-				)}
+				{!removeSidenav && <SecondaryPanel showSidebarRail={showSidebarRail} />}
 				<MainContent>{children}</MainContent>
 			</Box>
-		</>
+		</SidebarRailViewProvider>
 	);
 };
 
