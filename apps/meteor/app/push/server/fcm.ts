@@ -6,16 +6,9 @@ import type { PendingPushNotification } from './definition';
 import { logger } from './logger';
 import type { NativeNotificationParameters } from './push';
 
-type FCMDataField = Record<string, any>;
-
-type FCMNotificationField = {
-	title: string;
-	body: string;
-	image?: string;
-};
+type FCMDataField = Record<string, string>;
 
 type FCMMessage = {
-	notification?: FCMNotificationField;
 	data?: FCMDataField;
 	token?: string;
 	to?: string;
@@ -25,7 +18,6 @@ type FCMMessage = {
 		ttl?: string;
 		restrictedPackageName?: string;
 		data?: FCMDataField;
-		notification?: FCMNotificationField;
 		fcm_options?: {
 			analytics_label?: string;
 		};
@@ -34,7 +26,6 @@ type FCMMessage = {
 	webpush?: {
 		headers?: FCMDataField;
 		data?: FCMDataField;
-		notification?: FCMNotificationField;
 		fcm_options?: {
 			link?: string;
 			analytics_label?: string;
@@ -59,6 +50,14 @@ type FCMError = {
 // associated with the registration token.
 const SENDER_ID_MISMATCH_ERROR_CODE = 403;
 const NOT_FOUND_ERROR_CODE = 404;
+
+function setFCMDataField(data: FCMDataField, key: string, value: string | number | boolean | null | undefined): void {
+	if (value == null) {
+		return;
+	}
+
+	data[key] = String(value);
+}
 
 /**
  * Send a push notification using Firebase Cloud Messaging (FCM).
@@ -110,43 +109,43 @@ async function fetchWithRetry(url: string, _removeToken: () => void, options: Ex
 
 function getFCMMessagesFromPushData(userTokens: string[], notification: PendingPushNotification): { message: FCMMessage }[] {
 	// first we will get the `data` field from the notification
-	const data: FCMDataField = notification.payload ? { ejson: EJSON.stringify(notification.payload) } : {};
+	const data: FCMDataField = {};
+
+	if (notification.payload) {
+		setFCMDataField(data, 'ejson', EJSON.stringify(notification.payload));
+	}
+
+	setFCMDataField(data, 'title', notification.title);
+	setFCMDataField(data, 'body', notification.text);
 
 	// Set image
 	if (notification.gcm?.image) {
-		data.image = notification.gcm?.image;
+		setFCMDataField(data, 'image', notification.gcm.image);
 	}
 
 	// Set extra details
 	if (notification.badge) {
-		data.msgcnt = notification.badge.toString();
+		setFCMDataField(data, 'msgcnt', notification.badge);
 	}
 
 	if (notification.sound) {
-		data.soundname = notification.sound;
+		setFCMDataField(data, 'soundname', notification.sound);
 	}
 
 	if (notification.notId) {
-		data.notId = notification.notId.toString();
+		setFCMDataField(data, 'notId', notification.notId);
 	}
 
 	if (notification.gcm?.style) {
-		data.style = notification.gcm?.style;
+		setFCMDataField(data, 'style', notification.gcm.style);
 	}
 
 	if (notification.contentAvailable) {
-		data['content-available'] = notification.contentAvailable.toString();
+		setFCMDataField(data, 'content-available', notification.contentAvailable);
 	}
-
-	// then we will create the notification field
-	const notificationField: FCMNotificationField = {
-		title: notification.title,
-		body: notification.text,
-	};
 
 	// then we will create the message
 	const message: FCMMessage = {
-		notification: notificationField,
 		data,
 		android: {
 			priority: 'HIGH',
@@ -170,8 +169,8 @@ export const sendFCM = function ({ userTokens, notification, _removeToken, optio
 	const headers = {
 		'Content-Type': 'application/json',
 		'Authorization': `Bearer ${options.gcm.apiKey}`,
-		'access_token_auth': true,
-	} as Record<string, any>;
+		'access_token_auth': 'true',
+	} satisfies Record<string, string>;
 
 	if (!options.gcm.projectNumber.trim()) {
 		logger.error('sendFCM error: GCM project number is missing');

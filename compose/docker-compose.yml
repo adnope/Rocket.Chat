@@ -154,15 +154,30 @@ services:
     labels:
       container_tag: "${COMPOSE_PROJECT_NAME:-rocketchat-dev}#nats"
 
+  # caddy:
+  #   image: caddy:2-alpine
+  #   restart: always
+  #   command: caddy reverse-proxy --from :80 --to http://rocketchat:${PORT:-3000}
+  #   ports:
+  #     - "${CADDY_BIND_IP:-0.0.0.0}:80:80"
+  #   depends_on:
+  #     - rocketchat
   caddy:
     image: caddy:2-alpine
     restart: always
-    command: caddy reverse-proxy --from :80 --to http://rocketchat:${PORT:-3000}
+    command: caddy reverse-proxy --from ${ROOT_URL} --to http://rocketchat:${PORT:-3000}
     ports:
       - "${CADDY_BIND_IP:-0.0.0.0}:80:80"
+      - "${CADDY_BIND_IP:-0.0.0.0}:443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock
     depends_on:
       - rocketchat
 
 volumes:
   mongodb_data:
     driver: local
+  caddy_data:
+  caddy_config:
